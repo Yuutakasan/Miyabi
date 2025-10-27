@@ -165,8 +165,11 @@ async function getCurrentRepo(): Promise<{ owner: string; name: string } | null>
 /**
  * Parse issue number from string (handles both "#9" and "9" formats)
  * Fixes: Issue #155 - Water Spider Auto mode: parseInt("#9") returns NaN
+ * @param issueInput - Issue number as string (e.g., "9" or "#9")
+ * @returns Parsed issue number
+ * @throws Error if input is not a valid issue number
  */
-function parseIssueNumber(issueInput: string): number {
+export function parseIssueNumber(issueInput: string): number {
   const cleanedInput = issueInput.toString().replace(/^#/, '');
   const parsed = parseInt(cleanedInput, 10);
 
