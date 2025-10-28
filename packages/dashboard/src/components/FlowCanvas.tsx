@@ -28,6 +28,7 @@ import { SystemMetricsDashboard } from './SystemMetricsDashboard';
 import { ParticleFlow, useParticleFlow } from './ParticleFlow';
 import { CelebrationEffect, useCelebration } from './CelebrationEffect';
 import { NodeDetailsModal } from './NodeDetailsModal';
+import { NodeEditDialog } from './NodeEditDialog';
 import { WelcomeTour, type TourStep } from './WelcomeTour';
 import { ProgressiveLoader } from './SkeletonLoader';
 import { useWebSocket } from '../hooks/useWebSocket';
@@ -140,6 +141,9 @@ export function FlowCanvas() {
 
   // NEW: Node details modal
   const [detailsNode, setDetailsNode] = useState<GraphNode | null>(null);
+
+  // NEW: Node edit dialog
+  const [editingNode, setEditingNode] = useState<GraphNode | null>(null);
 
   // NEW: DAG validation error state
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -860,6 +864,26 @@ export function FlowCanvas() {
     setSelectedNode(node as GraphNode);
   }, []);
 
+  const onNodeDoubleClick = useCallback((_: React.MouseEvent, node: any) => {
+    // Open edit dialog on double-click
+    setEditingNode(node as GraphNode);
+  }, []);
+
+  const handleNodeSave = useCallback((updatedNode: GraphNode) => {
+    setNodes((nds) =>
+      nds.map((node) => (node.id === updatedNode.id ? updatedNode : node))
+    );
+
+    // Add activity log entry
+    addActivity({
+      type: 'node:updated',
+      message: `Node "${updatedNode.id}" updated`,
+      timestamp: new Date().toISOString(),
+      icon: '✏️',
+      color: '#10B981',
+    });
+  }, [setNodes, addActivity]);
+
   // Manual refresh function
   const handleRefresh = useCallback(() => {
     setLoading(true);
@@ -1176,6 +1200,7 @@ export function FlowCanvas() {
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
             onNodeClick={onNodeClick}
+            onNodeDoubleClick={onNodeDoubleClick}
             onInit={(instance) => {
               reactFlowInstance.current = instance;
             }}
@@ -1287,6 +1312,17 @@ export function FlowCanvas() {
           console.log('⏭️ Welcome tour skipped');
         }}
       />
+
+      {/* Node Edit Dialog */}
+      {editingNode && (
+        <NodeEditDialog
+          node={editingNode}
+          allNodes={nodes}
+          edges={edges}
+          onSave={handleNodeSave}
+          onClose={() => setEditingNode(null)}
+        />
+      )}
     </div>
   );
 }
