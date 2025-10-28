@@ -35,6 +35,7 @@ import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
 import type { GraphNode, GraphEdge } from '../types';
 import { PerformanceStats } from './PerformanceStats';
 import { useAccessibilityPreferences } from '../hooks/useAccessibilityPreferences';
+import { wouldCreateCycle } from '../lib/dag-validator';
 
 // Dagre layout configuration
 const getLayoutedElements = (nodes: GraphNode[], edges: GraphEdge[]) => {
@@ -139,6 +140,9 @@ export function FlowCanvas() {
 
   // NEW: Node details modal
   const [detailsNode, setDetailsNode] = useState<GraphNode | null>(null);
+
+  // NEW: DAG validation error state
+  const [validationError, setValidationError] = useState<string | null>(null);
 
   // NEW: Celebration and particle flow hooks
   const { celebrationTrigger, celebrate } = useCelebration();
@@ -802,8 +806,52 @@ export function FlowCanvas() {
   }, [filteredNodes]);
 
   const onConnect = useCallback(
-    (connection: Connection) => setEdges((eds) => addEdge(connection, eds)),
-    [setEdges]
+    (connection: Connection) => {
+      // Validate that the new edge wouldn't create a cycle
+      const newEdge = {
+        source: connection.source!,
+        target: connection.target!,
+      };
+
+      // Check if this would create a cycle
+      if (wouldCreateCycle(edges, newEdge)) {
+        // Show error message
+        setValidationError(
+          `Cannot connect ${connection.source} → ${connection.target}: This would create a circular dependency. ` +
+          'Workflows must be acyclic (no loops).'
+        );
+
+        // Add activity log entry
+        addActivity({
+          type: 'validation:error',
+          message: `Cycle detected: ${connection.source} → ${connection.target}`,
+          timestamp: new Date().toISOString(),
+          icon: '🚫',
+          color: '#EF4444',
+        });
+
+        // Clear error after 5 seconds
+        setTimeout(() => setValidationError(null), 5000);
+
+        return; // Don't add the edge
+      }
+
+      // Edge is valid, add it
+      setEdges((eds) => addEdge(connection, eds));
+
+      // Clear any previous validation errors
+      setValidationError(null);
+
+      // Add activity log entry
+      addActivity({
+        type: 'graph:update',
+        message: `Connected ${connection.source} → ${connection.target}`,
+        timestamp: new Date().toISOString(),
+        icon: '🔗',
+        color: '#10B981',
+      });
+    },
+    [edges, setEdges, addActivity]
   );
 
   const onNodeClick = useCallback((_: React.MouseEvent, node: any) => {
@@ -1097,6 +1145,26 @@ export function FlowCanvas() {
             onFilterChange={setFilters}
             onClose={() => setShowFilters(false)}
           />
+        )}
+
+        {/* Validation Error Banner */}
+        {validationError && (
+          <div className="absolute left-1/2 top-20 z-50 -translate-x-1/2 transform">
+            <div className="flex items-center gap-3 rounded-lg border-2 border-red-500 bg-red-50 px-6 py-4 shadow-2xl backdrop-blur">
+              <span className="text-2xl">🚫</span>
+              <div>
+                <h3 className="text-sm font-bold text-red-900">Cycle Detected</h3>
+                <p className="text-xs text-red-700">{validationError}</p>
+              </div>
+              <button
+                onClick={() => setValidationError(null)}
+                className="ml-4 rounded-full p-1 text-red-600 hover:bg-red-200 transition"
+                title="Dismiss"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
         )}
 
         {/* React Flow Canvas */}
