@@ -196,6 +196,161 @@ All development MUST follow LDD protocol:
    EOF
    ```
 
+## 🔍 Code Quality & Type Safety
+
+### Pre-commit Hooks
+
+This project uses **Husky** and **lint-staged** to automatically check code quality before commits.
+
+**What happens when you commit:**
+1. **ESLint** runs on staged `.ts` files
+   - Automatically fixes style issues (`--fix`)
+   - Reports unfixable errors
+2. **TypeScript** type checks all staged files
+   - Ensures type safety
+   - Catches type errors before they reach CI
+
+**Location:**
+- Hook configuration: `.husky/pre-commit`
+- Lint-staged config: `package.json` → `lint-staged` field
+
+### Running Manual Checks
+
+```bash
+# Type check all TypeScript files
+npm run typecheck
+
+# Lint all TypeScript files
+npm run lint
+
+# Auto-fix lint errors
+npm run lint -- --fix
+
+# Run all checks (type + lint + test)
+npm run verify:all
+```
+
+### TypeScript Strict Mode
+
+**Enabled Settings:**
+- `strict: true` - All strict type checking options
+- `noUnusedLocals: true` - Report unused variables
+- `noUnusedParameters: true` - Report unused function parameters
+- `noImplicitReturns: true` - Ensure all code paths return a value
+- `noFallthroughCasesInSwitch: true` - No fallthrough in switch cases
+
+**Example of strict typing:**
+```typescript
+// ✅ Good: Explicit types
+function processTask(task: Task): AgentResult {
+  return {
+    status: 'success',
+    data: { taskId: task.id },
+  };
+}
+
+// ❌ Bad: Implicit any
+function processTask(task) {
+  return { status: 'success', data: task };
+}
+```
+
+### ESLint Configuration
+
+**Key Rules:**
+- `@typescript-eslint/no-explicit-any`: warn (avoid `any` types)
+- `@typescript-eslint/no-floating-promises`: error (always await/catch promises)
+- `@typescript-eslint/consistent-type-imports`: warn (use `import type` for types)
+- `@typescript-eslint/naming-convention`: Enforce PascalCase/camelCase
+- `complexity`: max 15 (code complexity limit)
+- `max-lines-per-function`: max 150 lines
+
+**Full configuration:** `.eslintrc.json`
+
+### Adding New Agent Types
+
+When creating new agent types (e.g., `UIUXAgent`, `HeroUIAgent`):
+
+**1. Update type definitions** (`agents/types/index.ts`):
+```typescript
+export type AgentType =
+  | 'CoordinatorAgent'
+  | 'CodeGenAgent'
+  | 'ReviewAgent'
+  | 'YourNewAgent'; // Add here
+```
+
+**2. Update Record mappings** in these files:
+- `agents/coordinator/coordinator-agent.ts`:
+  ```typescript
+  const promptMap: Record<AgentType, string> = {
+    // ... existing agents
+    YourNewAgent: '.claude/agents/prompts/coding/your-new-agent-prompt.md',
+  };
+  ```
+
+- `agents/issue/issue-agent.ts`:
+  ```typescript
+  const agentLabels: Record<AgentType, string> = {
+    // ... existing agents
+    YourNewAgent: '🎯YourNewAgent',
+  };
+  ```
+
+- `scripts/operations/parallel-agent-runner.ts`:
+  ```typescript
+  const skillMap: Record<AgentType, string[]> = {
+    // ... existing agents
+    YourNewAgent: ['skill1', 'skill2', 'skill3'],
+  };
+  ```
+
+**3. Create agent prompt file**:
+- Path: `.claude/agents/prompts/coding/your-new-agent-prompt.md`
+- Follow existing prompt structure
+
+**4. Verify type checking passes**:
+```bash
+npm run typecheck
+```
+
+### Excluding Files from Type Checking
+
+If a file uses external dependencies not installed in the monorepo root, you can exclude it from type checking:
+
+**Option 1: Add `// @ts-nocheck` at the top of the file**
+```typescript
+// @ts-nocheck
+/**
+ * File documentation
+ */
+import externalDependency from 'some-package';
+```
+
+**Option 2: Add to `tsconfig.json` exclude**
+```json
+{
+  "exclude": [
+    "node_modules",
+    "dist",
+    "**/problematic-file.ts"
+  ]
+}
+```
+
+**Example:** Files using `@anthropic-ai/sdk` or `express` that aren't in root dependencies should use `// @ts-nocheck`.
+
+### Troubleshooting
+
+**Issue:** Type errors in `packages/` subdirectories
+- **Solution:** Each package has its own `tsconfig.json`. Run `tsc` in the package directory.
+
+**Issue:** lint-staged skips files
+- **Solution:** Ensure files are staged: `git add <files>`
+
+**Issue:** Pre-commit hook fails
+- **Solution:** Fix reported errors, then commit again. Use `--no-verify` to skip (not recommended).
+
 ## 🤖 Agent Development
 
 ### Creating a New Agent

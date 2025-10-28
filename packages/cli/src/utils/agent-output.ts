@@ -3,6 +3,10 @@
  * Claude Codeなどのコーディングエージェントが機械可読な形式で結果を取得するための機能
  */
 
+import * as fs from 'fs';
+import * as path from 'path';
+import * as os from 'os';
+
 export interface AgentSuccessOutput<T = any> {
   success: true;
   data: T;
@@ -195,16 +199,32 @@ export async function confirmAction(message: string, defaultValue: boolean = fal
  * Get GitHub token from environment or config
  */
 export function getGitHubToken(): string {
-  const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
-
-  if (!token) {
-    outputError(
-      'MISSING_GITHUB_TOKEN',
-      'GITHUB_TOKEN not found in environment',
-      true,
-      'Set GITHUB_TOKEN environment variable: export GITHUB_TOKEN=ghp_xxx'
-    );
+  // 1. Check environment variables
+  const envToken = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
+  if (envToken) {
+    return envToken;
   }
 
-  return token;
+  // 2. Check credentials file
+  try {
+    // Load credentials directly from file
+    const credPath = path.join(os.homedir(), '.miyabi', 'credentials.json');
+    if (fs.existsSync(credPath)) {
+      const content = fs.readFileSync(credPath, 'utf-8');
+      const credentials = JSON.parse(content);
+      if (credentials.github_token) {
+        return credentials.github_token;
+      }
+    }
+  } catch (error) {
+    // Credentials file not available or failed to load
+  }
+
+  // 3. No token found
+  outputError(
+    'MISSING_GITHUB_TOKEN',
+    'GITHUB_TOKEN not found in environment or credentials file',
+    true,
+    'Set GITHUB_TOKEN environment variable or run: miyabi auth login'
+  );
 }

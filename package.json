@@ -196,7 +196,8 @@
   },
   "lint-staged": {
     "!(tests)/**/*.ts": [
-      "eslint --fix"
+      "eslint --fix",
+      "bash -c 'tsc --noEmit'"
     ]
   }
 }

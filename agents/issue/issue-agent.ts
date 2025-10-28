@@ -421,6 +421,8 @@ export class IssueAgent extends BaseAgent {
       DeploymentAgent: '🚀DeploymentAgent',
       AutoFixAgent: '🔧AutoFixAgent',
       WaterSpiderAgent: '🕷️WaterSpiderAgent',
+      UIUXAgent: '🎨UIUXAgent',
+      HeroUIAgent: '✨HeroUIAgent',
     };
     labels.push(agentLabels[analysis.agentType]);
 

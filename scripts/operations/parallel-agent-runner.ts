@@ -181,6 +181,8 @@ export class ParallelAgentRunner {
       'DeploymentAgent': ['deployment', 'devops', 'monitoring'],
       'AutoFixAgent': ['debugging', 'fixing', 'testing'],
       'WaterSpiderAgent': ['monitoring', 'auto-continue', 'session-management'],
+      'UIUXAgent': ['ui-ux', 'accessibility', 'performance', 'dev3000'],
+      'HeroUIAgent': ['heroui', 'components', 'theming', 'integration'],
     };
 
     return skillMap[agentType] || [];

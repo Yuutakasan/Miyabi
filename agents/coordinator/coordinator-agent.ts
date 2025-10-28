@@ -787,6 +787,8 @@ export class CoordinatorAgent extends BaseAgent {
       DeploymentAgent: '.claude/agents/prompts/coding/deployment-agent-prompt.md',
       AutoFixAgent: '.claude/agents/prompts/coding/autofix-agent-prompt.md',
       WaterSpiderAgent: '.claude/prompts/worktree-agent-execution.md', // Generic prompt
+      UIUXAgent: '.claude/agents/prompts/coding/uiux-agent-prompt.md',
+      HeroUIAgent: '.claude/agents/prompts/coding/heroui-agent-prompt.md',
     };
 
     return promptMap[agentType] || '.claude/prompts/worktree-agent-execution.md';

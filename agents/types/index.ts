@@ -20,7 +20,9 @@ export type AgentType =
   | 'PRAgent'
   | 'DeploymentAgent'
   | 'AutoFixAgent'
-  | 'WaterSpiderAgent';
+  | 'WaterSpiderAgent'
+  | 'UIUXAgent'
+  | 'HeroUIAgent';
 
 export type Severity =
   | 'Sev.1-Critical'
@@ -75,7 +77,7 @@ export interface DAG {
 // ============================================================================
 
 export interface AgentResult {
-  status: 'success' | 'failed' | 'escalated';
+  status: 'success' | 'failed' | 'escalated' | 'needs_improvement';
   data?: any;
   error?: string;
   metrics?: Partial<AgentMetrics>;

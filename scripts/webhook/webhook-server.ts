@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * WebhookServer - Session Status Communication Server
  *
